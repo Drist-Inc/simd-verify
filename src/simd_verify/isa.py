@@ -207,6 +207,13 @@ FAST_MATH_APPROX_MNEMONICS = frozenset({
     "vrcpps", "vrcpss", "vrsqrtps", "vrsqrtss",
 })
 
+MISC_EXT_MNEMONICS = frozenset({
+    "cmpxchg16b", "movbe", "movbew", "movbel", "movbeq",
+    "adcx", "adox", "rdrand", "rdseed",
+    "sha1rnds4", "sha1nexte", "sha1msg1", "sha1msg2",
+    "sha256rnds2", "sha256msg1", "sha256msg2",
+})
+
 X86_CATEGORIES = (
     "bad",
     "sse3",
@@ -217,6 +224,7 @@ X86_CATEGORIES = (
     "aes",
     "bmi",
     "f16c",
+    "misc_ext",
     "vex",
     "evex",
     "avx",
@@ -237,7 +245,7 @@ X86_CATEGORIES = (
 AARCH64_CATEGORIES = ("bad", "neon", "dotprod", "i8mm", "fp_contract")
 
 BASELINE_FORBIDDEN_X86 = (
-    "bad", "sse3", "ssse3", "sse41", "sse42", "aes", "bmi", "f16c",
+    "bad", "sse3", "ssse3", "sse41", "sse42", "aes", "bmi", "f16c", "misc_ext",
     "avx", "fma", "vnni_vex", "vnni_evex", "avx512f_vl",
     "avx512bw", "avx512dq", "avx512", "vzeroupper",
 )
@@ -365,6 +373,7 @@ def classify_x86(
 
     is_fma = mn.startswith(("vfmadd", "vfnmadd", "vfmsub", "vfnmsub"))
     is_f16c = mn in F16C_MNEMONICS
+    is_misc_ext = mn in MISC_EXT_MNEMONICS or mn.startswith("vpmadd52")
     is_bmi = (mn in BMI_MNEMONICS) and not is_compat_bsf_tzcnt(raw_bytes)
     is_avx = (not is_bmi) and (is_vex or is_avx512 or bool(YMM_RE.search(ops)))
     is_avx2 = is_avx and not is_avx512 and (
@@ -395,6 +404,7 @@ def classify_x86(
         "aes": is_aes,
         "bmi": is_bmi,
         "f16c": is_f16c,
+        "misc_ext": is_misc_ext,
         "vex": is_vex,
         "evex": is_evex,
         "avx": is_avx,
