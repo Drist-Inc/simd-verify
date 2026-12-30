@@ -11,6 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 from simd_verify.isa import (
     check_dispatch_contract,
+    check_policy,
     classify_aarch64,
     classify_x86,
     load_policy_toml,
@@ -126,6 +127,34 @@ class TestISA(unittest.TestCase):
             )
             pol = load_policy_toml(p)
             self.assertEqual(pol["x86_64"]["tu"][0]["forbid"], ["avx", "evex"])
+
+    def test_function_vzeroupper_duplicate_obj_and_demangled_symbol(self) -> None:
+        disasm = """\
+simd.cpp.o:     file format elf64-x86-64
+
+Disassembly of section .text:
+
+0000000000000000 <void ns::fn<int>(int)>:
+   0:   c4 e2 75 00 c2          vpshufb %ymm2,%ymm1,%ymm0
+   5:   c3                      ret
+
+simd.cpp.o:     file format elf64-x86-64
+
+Disassembly of section .text:
+
+0000000000000000 <clean_avx2>:
+   0:   c4 e2 75 00 c2          vpshufb %ymm2,%ymm1,%ymm0
+   5:   c5 f8 77                vzeroupper
+   8:   c3                      ret
+"""
+        _, objs, _ = parse_disassembly(disasm, arch="x86_64")
+        self.assertEqual(set(objs.keys()), {"simd.cpp.o", "simd.cpp.o#2"})
+        self.assertIn("void ns::fn<int>(int)", objs["simd.cpp.o"].functions)
+        self.assertTrue(objs["simd.cpp.o"].functions["void ns::fn<int>(int)"].uses_ymm)
+        policy = {"x86_64": {"tu": [{"default": True, "require_vzeroupper_if_ymm": True}]}}
+        errs = check_policy(objs, "x86_64", policy)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("void ns::fn<int>(int)", errs[0])
 
 
 if __name__ == "__main__":
