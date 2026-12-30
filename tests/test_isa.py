@@ -7,11 +7,13 @@ import sys
 import tempfile
 import unittest
 
+from unittest import mock
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 from simd_verify.isa import (
+    audit_archive,
     check_dispatch_contract,
-    check_policy,
     classify_aarch64,
     classify_x86,
     load_policy_toml,
@@ -152,9 +154,10 @@ Disassembly of section .text:
         self.assertIn("void ns::fn<int>(int)", objs["simd.cpp.o"].functions)
         self.assertTrue(objs["simd.cpp.o"].functions["void ns::fn<int>(int)"].uses_ymm)
         policy = {"x86_64": {"tu": [{"default": True, "require_vzeroupper_if_ymm": True}]}}
-        errs = check_policy(objs, "x86_64", policy)
-        self.assertEqual(len(errs), 1)
-        self.assertIn("void ns::fn<int>(int)", errs[0])
+        with mock.patch("simd_verify.isa.run_objdump", return_value=disasm):
+            res = audit_archive("dummy.a", policy=policy, arch="x86_64", run_self_test=False)
+        self.assertEqual(len(res.errors), 1)
+        self.assertIn("void ns::fn<int>(int)", res.errors[0])
 
 
 if __name__ == "__main__":
