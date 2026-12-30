@@ -40,6 +40,14 @@ simd-verify vendor path/to/repo/tests/_vendor/simd_verify
 simd-verify vendor --check path/to/repo/tests/_vendor/simd_verify
 ```
 
+## Agent Skill
+
+This repository also ships the [`simd-perf`](skills/simd-perf/SKILL.md) skill (`skills/simd-perf/SKILL.md`) covering microarchitectural SIMD optimization, roofline analysis, 64-byte cache-line alignment, RTCD ISA isolation, and the 5-layer validation checklist (guard pages, differential testing, raw-byte ISA purity, K-hash caching, and formal SMT proofs).
+
+## References & Inspiration
+
+- [**`pg83/str`**](https://github.com/pg83/str) — SMT-verified x86-64 SIMD string and memory library (inspired the `Bitwuzla` / `Z3` formal verification workflow, incremental proof-certificate caching, and strict EVEX/AVX-512 verification discipline).
+
 ## License
 
 MIT
